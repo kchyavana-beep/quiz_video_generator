@@ -1,13 +1,16 @@
-"""Video generation module - combines slides and audio into final video"""
-import numpy as np
 from pathlib import Path
 from typing import List, Dict, Any
-from moviepy.video.VideoClip import ImageClip
-from moviepy.audio.io.AudioFileClip import AudioFileClip
-from moviepy.audio.AudioClip import CompositeAudioClip
-from moviepy.video.compositing.CompositeVideoClip import CompositeVideoClip
-from moviepy.video.compositing.CompositeVideoClip import concatenate_videoclips
+import numpy as np
 from pydub import AudioSegment
+
+from moviepy import (
+    ImageClip,
+    AudioFileClip,
+    VideoClip,
+    CompositeVideoClip,
+    CompositeAudioClip,
+    concatenate_videoclips,
+)
 
 
 class VideoGenerator:
@@ -17,20 +20,30 @@ class VideoGenerator:
         self.fps = fps
         self.tick_audio_path = Path(tick_audio_path)
 
-    def _create_timer_bar_clip(self, total_duration: float, width: int = 1920, height: int = 18, y_pos: int = 1020):
+    def _create_timer_bar_clip(
+        self,
+        total_duration: float,
+        frame_size=(1920, 1080),
+        bar_height: int = 18,
+        y_pos: int = 1020
+    ):
+        width, height = frame_size
+
         def make_frame(t):
-            frame = np.zeros((1080, 1920, 4), dtype=np.uint8)
+            frame = np.zeros((height, width, 4), dtype=np.uint8)
+
             progress = max(0, min(1, 1 - (t / total_duration)))
             current_width = int(width * progress)
 
-            # Background rail
-            frame[y_pos:y_pos + height, 0:width] = [70, 70, 70, 180]
+            # background rail
+            frame[y_pos:y_pos + bar_height, 0:width] = [70, 70, 70, 180]
 
-            # Active bar
-            frame[y_pos:y_pos + height, 0:current_width] = [255, 80, 80, 255]
+            # active timer bar
+            frame[y_pos:y_pos + bar_height, 0:current_width] = [255, 80, 80, 255]
+
             return frame
 
-        return VideoClip(make_frame, duration=total_duration).set_position((0, 0))
+        return VideoClip(make_frame, duration=total_duration)
 
     def _build_pause_tick_audio(self, pause_duration: int, temp_audio_path: Path) -> Path | None:
         if not self.tick_audio_path.exists():
@@ -42,7 +55,7 @@ class VideoGenerator:
         while len(target) < pause_duration * 1000:
             target += tick
 
-        target = target[:pause_duration * 1000]
+        target = target[: pause_duration * 1000]
         target.export(str(temp_audio_path), format="mp3")
         return temp_audio_path
 
@@ -55,15 +68,17 @@ class VideoGenerator:
 
         video_clips = []
         temp_files = []
-
         audio_map = {a["slide_index"]: a for a in audio_info}
 
         for slide in slides_info:
             slide_idx = slide["index"]
             audio_data = audio_map.get(slide_idx, {})
-            img_clip = ImageClip(slide["path"])
+            slide_path = slide["path"]
 
+            img_clip = ImageClip(slide_path)
+            frame_size = img_clip.size
             slide_type = slide["type"]
+
             voice_audio_path = audio_data.get("audio_path")
             voice_duration = float(audio_data.get("audio_duration", 3.0))
 
@@ -71,40 +86,46 @@ class VideoGenerator:
                 pause_duration = int(audio_data.get("pause_duration", slide.get("pause_duration", 10)))
                 total_duration = voice_duration + pause_duration
 
-                base_clip = img_clip.set_duration(total_duration)
+                base_clip = img_clip.with_duration(total_duration)
 
                 audio_layers = []
                 if voice_audio_path and Path(voice_audio_path).exists():
-                    voice_clip = AudioFileClip(voice_audio_path).set_start(0)
+                    voice_clip = AudioFileClip(voice_audio_path).with_start(0)
                     audio_layers.append(voice_clip)
 
                 temp_tick_path = self.output_dir / f"tick_pause_{slide_idx:03d}.mp3"
                 tick_path = self._build_pause_tick_audio(pause_duration, temp_tick_path)
                 if tick_path and Path(tick_path).exists():
                     temp_files.append(str(tick_path))
-                    tick_clip = AudioFileClip(str(tick_path)).set_start(voice_duration).volumex(0.45)
+                    tick_clip = AudioFileClip(str(tick_path)).with_start(voice_duration).with_volume_scaled(0.45)
                     audio_layers.append(tick_clip)
 
-                overlays = [base_clip]
+                timer_bar = (
+                    self._create_timer_bar_clip(
+                        total_duration=pause_duration,
+                        frame_size=frame_size,
+                        bar_height=18,
+                        y_pos=max(0, frame_size[1] - 30)
+                    )
+                    .with_start(voice_duration)
+                    .with_position((0, 0))
+                )
 
-                timer_bar = self._create_timer_bar_clip(total_duration=pause_duration).set_start(voice_duration)
-                overlays.append(timer_bar)
-
-                final_clip = CompositeVideoClip(overlays, size=img_clip.size)
+                final_clip = CompositeVideoClip([base_clip, timer_bar], size=frame_size)
 
                 if audio_layers:
                     final_audio = CompositeAudioClip(audio_layers)
-                    final_clip = final_clip.set_audio(final_audio)
+                    final_clip = final_clip.with_audio(final_audio)
 
                 video_clips.append(final_clip)
 
             else:
                 total_duration = voice_duration + 1.0
-                base_clip = img_clip.set_duration(total_duration)
+                base_clip = img_clip.with_duration(total_duration)
 
                 if voice_audio_path and Path(voice_audio_path).exists():
                     voice_clip = AudioFileClip(voice_audio_path)
-                    base_clip = base_clip.set_audio(voice_clip)
+                    base_clip = base_clip.with_audio(voice_clip)
 
                 video_clips.append(base_clip)
 
@@ -118,7 +139,6 @@ class VideoGenerator:
             audio_codec="aac",
             temp_audiofile=str(self.output_dir / "temp_audio.m4a"),
             remove_temp=True,
-            verbose=False,
             logger=None
         )
 
@@ -126,7 +146,10 @@ class VideoGenerator:
 
         final_video.close()
         for clip in video_clips:
-            clip.close()
+            try:
+                clip.close()
+            except Exception:
+                pass
 
         for f in temp_files:
             try:
@@ -139,5 +162,5 @@ class VideoGenerator:
             "duration": total_duration,
             "num_slides": len(slides_info),
             "fps": self.fps,
-            "resolution": "1920x1080"
+            "resolution": f"{frame_size[0]}x{frame_size[1]}"
         }
