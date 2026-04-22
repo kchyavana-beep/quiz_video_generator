@@ -1,6 +1,8 @@
 from pathlib import Path
 from datetime import datetime
 from PIL import Image
+from pydub import AudioSegment
+from pydub.generators import Sine
 import random
 
 
@@ -42,3 +44,24 @@ def get_random_mascot_position(slide_w: int, slide_h: int, mascot_w: int, mascot
         (slide_w - mascot_w - 30, 200),
     ]
     return random.choice(positions)
+
+
+def ensure_tick_audio(tick_path: str = "tick.mp3") -> str:
+    tick_file = Path(tick_path)
+
+    if tick_file.exists():
+        return str(tick_file)
+
+    # Create a simple synthetic tick sound
+    tick = (
+        Sine(1400)
+        .to_audio_segment(duration=80)
+        .fade_in(5)
+        .fade_out(30)
+        - 10
+    )
+
+    silence = AudioSegment.silent(duration=220)
+    final_tick = tick + silence
+    final_tick.export(str(tick_file), format="mp3")
+    return str(tick_file)

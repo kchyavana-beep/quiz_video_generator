@@ -8,6 +8,7 @@ from app.slide_generator import SlideGenerator
 from app.audio_generator import AudioGenerator
 from app.video_generator import VideoGenerator
 from app.validator import Validator
+from app.utils import ensure_tick_audio
 from app.utils import create_run_folder
 
 
@@ -102,16 +103,16 @@ class QuizVideoAgent:
                 rate="+10%",
                 pitch="+3Hz"
             )
+            tick_audio_path = ensure_tick_audio(self.config.tick_audio_path)
             audio_info = audio_gen.generate_audio_sync(slides_info)
             result.audio_info = audio_info
 
             self.state = AgentState.GENERATING_VIDEO
             self._update_progress("Generating video with timer bar and tick audio...", 70)
-
             video_gen = VideoGenerator(
                 output_dir=str(video_dir),
                 fps=24,
-                tick_audio_path=self.config.tick_audio_path
+                tick_audio_path=tick_audio_path
             )
 
             safe_name = quiz_json.get("title", "quiz").replace(" ", "_")
