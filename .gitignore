@@ -1,0 +1,79 @@
+# ----------------------
+# Python
+# ----------------------
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+
+# ----------------------
+# Environment variables
+# ----------------------
+.env
+.env.*
+*.env
+
+# ----------------------
+# Audio / Video / Images (your requirement)
+# ----------------------
+*.mp3
+*.mp4
+*.png
+*.wav
+*.avi
+*.mov
+*.m4a
+
+# ----------------------
+# Generated files (important for your project)
+# ----------------------
+output/
+outputs/
+temp/
+tmp/
+audio/
+videos/
+images/
+
+# ----------------------
+# Streamlit
+# ----------------------
+.streamlit/secrets.toml
+
+# ----------------------
+# Logs
+# ----------------------
+*.log
+
+# ----------------------
+# OS files
+# ----------------------
+.DS_Store
+Thumbs.db
+
+# ----------------------
+# IDE files
+# ----------------------
+.vscode/
+.idea/
+
+# ----------------------
+# Jupyter
+# ----------------------
+.ipynb_checkpoints/
+
+# ----------------------
+# Build / cache
+# ----------------------
+build/
+dist/
+*.egg-info/

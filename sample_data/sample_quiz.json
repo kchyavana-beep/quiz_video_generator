@@ -1,0 +1,38 @@
+{
+  "title": "Fun Fruit Quiz",
+  "introduction": "Welcome to our Fun Fruit Quiz! Test your knowledge and try to guess the answers before we reveal them. Don't forget to like and subscribe!",
+  "subscribe_message": "If you enjoyed this quiz, please like, subscribe, and hit the bell icon for more fun quizzes!",
+  "thank_you_message": "Thank you for watching! See you in the next quiz!",
+  "questions": [
+    {
+      "id": 1,
+      "question": "Name any 3 fruits that are red in color",
+      "answer": "Apple, Strawberry, and Cherry",
+      "pause_duration": 12
+    },
+    {
+      "id": 2,
+      "question": "Name any 3 tropical fruits",
+      "answer": "Mango, Pineapple, and Papaya",
+      "pause_duration": 10
+    },
+    {
+      "id": 3,
+      "question": "Name any 3 citrus fruits",
+      "answer": "Orange, Lemon, and Grapefruit",
+      "pause_duration": 10
+    },
+    {
+      "id": 4,
+      "question": "Name any 3 fruits that grow on trees",
+      "answer": "Apple, Banana, and Peach",
+      "pause_duration": 12
+    },
+    {
+      "id": 5,
+      "question": "Name any 3 fruits used in smoothies",
+      "answer": "Banana, Blueberry, and Strawberry",
+      "pause_duration": 10
+    }
+  ]
+}
