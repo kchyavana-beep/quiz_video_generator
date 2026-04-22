@@ -1,0 +1,44 @@
+from pathlib import Path
+from datetime import datetime
+from PIL import Image
+import random
+
+
+def ensure_dir(path: Path):
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def create_run_folder(base_output: str = "output", quiz_title: str = "quiz") -> Path:
+    safe_title = "".join(c if c.isalnum() or c in ("_", "-") else "_" for c in quiz_title.strip().replace(" ", "_"))
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    run_dir = Path(base_output) / f"{safe_title}_{timestamp}"
+    ensure_dir(run_dir)
+    ensure_dir(run_dir / "slides")
+    ensure_dir(run_dir / "audio")
+    ensure_dir(run_dir / "video")
+    return run_dir
+
+
+def load_rgba_image(path: str, max_size=None):
+    img = Image.open(path).convert("RGBA")
+    if max_size:
+        img.thumbnail(max_size, Image.LANCZOS)
+    return img
+
+
+def paste_overlay(base_img: Image.Image, overlay_img: Image.Image, position: tuple):
+    if base_img.mode != "RGBA":
+        base_img = base_img.convert("RGBA")
+    base_img.paste(overlay_img, position, overlay_img)
+    return base_img
+
+
+def get_random_mascot_position(slide_w: int, slide_h: int, mascot_w: int, mascot_h: int):
+    positions = [
+        (30, slide_h - mascot_h - 30),
+        (slide_w - mascot_w - 30, slide_h - mascot_h - 30),
+        (30, 200),
+        (slide_w - mascot_w - 30, 200),
+    ]
+    return random.choice(positions)
