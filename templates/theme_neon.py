@@ -81,7 +81,7 @@ class NeonTheme:
         
         # Timer effect
         timer_font = cls.get_font(50)
-        draw.text((cls.WIDTH//2 - 120, 820), "⏰ THINK! ⏰", 
+        draw.text((cls.WIDTH//2 - 120, 820), " THINK! ", 
                   fill=cls.NEON_PINK, font=timer_font)
         
         return img
@@ -100,7 +100,7 @@ class NeonTheme:
         cls._draw_neon_box(draw, [80, 300, cls.WIDTH-80, 850], cls.NEON_GREEN, width=5)
         
         label_font = cls.get_font(55, bold=True)
-        draw.text((150, 340), "⚡ ANSWER ⚡", fill=cls.NEON_GREEN, font=label_font)
+        draw.text((150, 340), " ANSWER ", fill=cls.NEON_GREEN, font=label_font)
         
         answer_font = cls.get_font(60, bold=True)
         cls._draw_wrapped_text(draw, answer, answer_font, 

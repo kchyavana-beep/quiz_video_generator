@@ -113,7 +113,7 @@ class VideoGenerator:
                 timer_bar = self._create_timer_bar_clip(
                     total_duration=pause_duration,
                     frame_size=frame_size,
-                    bar_height=18,
+                    bar_height=28,
                     y_pos=max(0, frame_size[1] - 30)
                 ).with_start(voice_duration)
 
