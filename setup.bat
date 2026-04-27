@@ -1,8 +1,8 @@
 @echo off
 echo Setting up Quiz Video Generator...
 
-python -m venv venvck
-call venvck\Scripts\activate
+python -m venv agastya_venv
+call agastya_venv\Scripts\activate
 
 pip install --upgrade pip
 pip install -r requirements.txt
@@ -15,5 +15,5 @@ mkdir sample_data 2>nul
 echo Setup complete!
 echo.
 echo To run the application:
-echo   venvck\Scripts\activate
+echo   agastya_venv\Scripts\activate
 echo   streamlit run app/main.py

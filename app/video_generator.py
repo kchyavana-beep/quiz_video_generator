@@ -160,7 +160,7 @@ class VideoGenerator:
             audio_codec="aac",
             temp_audiofile=str(self.output_dir / "temp_audio.m4a"),
             remove_temp=True,
-            logger=None
+            logger="bar"
         )
 
         total_duration = final_video.duration
