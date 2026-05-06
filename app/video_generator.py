@@ -134,7 +134,7 @@ class VideoGenerator:
         list_file = parts_dir / "parts.txt"
         with open(list_file, "w", encoding="utf-8") as f:
             for p in all_parts:
-                f.write(f"file '{p}'\n")
+                f.write(f"file '{Path(p).name}'\n")
 
         final_path = self.output_dir / output_filename
         subprocess.run(
