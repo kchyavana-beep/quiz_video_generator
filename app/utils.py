@@ -36,12 +36,20 @@ def paste_overlay(base_img: Image.Image, overlay_img: Image.Image, position: tup
     return base_img
 
 
+# CHANGED: Removed top-left (30, 200) and top-right (slide_w - mascot_w - 30, 200)
+# positions. Mascot now only appears in the lower and middle zones:
+#   - bottom-left, bottom-right  (safe, away from logo and question number badge)
+#   - middle-left, middle-right  (vertically centered on slide)
+# This prevents the mascot from blocking the logo in the top-right corner or
+# overlapping the question-number badge in the top-left corner.
 def get_random_mascot_position(slide_w: int, slide_h: int, mascot_w: int, mascot_h: int):
+    mid_y = (slide_h - mascot_h) // 2          # vertical centre of slide
+
     positions = [
-        (30, slide_h - mascot_h - 30),
-        (slide_w - mascot_w - 30, slide_h - mascot_h - 30),
-        (30, 200),
-        (slide_w - mascot_w - 30, 200),
+        (30, slide_h - mascot_h - 30),                       # bottom-left
+        (slide_w - mascot_w - 30, slide_h - mascot_h - 30),  # bottom-right
+        (30, mid_y),                                           # middle-left
+        (slide_w - mascot_w - 30, mid_y),                     # middle-right
     ]
     return random.choice(positions)
 

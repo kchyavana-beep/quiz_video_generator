@@ -2,6 +2,8 @@
 
 from PIL import Image, ImageDraw, ImageFont
 from pathlib import Path
+from typing import Optional
+
 
 class ClassicTheme:
     name = "Classic"
@@ -32,11 +34,23 @@ class ClassicTheme:
                 return ImageFont.truetype("arial.ttf", size)
             except:
                 return ImageFont.load_default()
-    
+
+    # CHANGED: added bg_image=None parameter to all create_* methods.
+    # If bg_image is provided (a PIL Image already resized to WIDTH×HEIGHT), it is
+    # used as the canvas instead of a solid-colour fill.  All text/decoration layers
+    # are drawn on top exactly as before.
     @classmethod
-    def create_intro_slide(cls, title: str, intro_text: str) -> Image.Image:
+    def _make_canvas(cls, bg_image: Optional[Image.Image]) -> Image.Image:
+        """Return a fresh canvas: custom background if provided, else solid fill."""
+        if bg_image is not None:
+            return bg_image.copy().convert("RGB")
+        return Image.new("RGB", (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+
+    @classmethod
+    def create_intro_slide(cls, title: str, intro_text: str,
+                           bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
         """Create introduction slide"""
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+        img = cls._make_canvas(bg_image)  # CHANGED
         draw = ImageDraw.Draw(img)
         
         # Title
@@ -57,9 +71,10 @@ class ClassicTheme:
         return img
     
     @classmethod
-    def create_question_slide(cls, question_num: int, question: str) -> Image.Image:
+    def create_question_slide(cls, question_num: int, question: str,
+                              bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
         """Create question slide"""
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+        img = cls._make_canvas(bg_image)  # CHANGED
         draw = ImageDraw.Draw(img)
         
         # Question number badge
@@ -85,9 +100,10 @@ class ClassicTheme:
         return img
     
     @classmethod
-    def create_answer_slide(cls, question_num: int, question: str, answer: str) -> Image.Image:
+    def create_answer_slide(cls, question_num: int, question: str, answer: str,
+                            bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
         """Create answer reveal slide"""
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+        img = cls._make_canvas(bg_image)  # CHANGED
         draw = ImageDraw.Draw(img)
         
         # Question number badge
@@ -117,9 +133,11 @@ class ClassicTheme:
         return img
     
     @classmethod
-    def create_subscribe_slide(cls, message: str) -> Image.Image:
+    def create_subscribe_slide(cls, message: str,
+                               bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
         """Create subscribe/like reminder slide"""
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.ACCENT)
+        # CHANGED: if no custom bg use accent colour, else use supplied image
+        img = bg_image.copy().convert("RGB") if bg_image is not None else Image.new("RGB", (cls.WIDTH, cls.HEIGHT), cls.ACCENT)
         draw = ImageDraw.Draw(img)
         
         # Big subscribe icon placeholder
@@ -135,9 +153,11 @@ class ClassicTheme:
         return img
     
     @classmethod
-    def create_outro_slide(cls, message: str) -> Image.Image:
+    def create_outro_slide(cls, message: str,
+                           bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
         """Create thank you/outro slide"""
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.QUESTION_BG)
+        # CHANGED: if no custom bg use QUESTION_BG colour, else use supplied image
+        img = bg_image.copy().convert("RGB") if bg_image is not None else Image.new("RGB", (cls.WIDTH, cls.HEIGHT), cls.QUESTION_BG)
         draw = ImageDraw.Draw(img)
         
         # Thank you

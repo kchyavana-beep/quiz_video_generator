@@ -1,6 +1,8 @@
 """Neon Quiz Theme - Dark with bright accents"""
 
 from PIL import Image, ImageDraw, ImageFont
+from typing import Optional
+
 
 class NeonTheme:
     name = "Neon"
@@ -27,7 +29,14 @@ class NeonTheme:
                 return ImageFont.truetype("arial.ttf", size)
             except:
                 return ImageFont.load_default()
-    
+
+    # CHANGED: added _make_canvas helper — returns custom bg or solid dark fill
+    @classmethod
+    def _make_canvas(cls, bg_image: Optional[Image.Image]) -> Image.Image:
+        if bg_image is not None:
+            return bg_image.copy().convert("RGB")
+        return Image.new("RGB", (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+
     @classmethod
     def _draw_neon_box(cls, draw, coords, color, width=3):
         """Draw a glowing neon-style box"""
@@ -41,8 +50,9 @@ class NeonTheme:
         draw.rounded_rectangle(coords, radius=15, outline=color, width=width)
     
     @classmethod
-    def create_intro_slide(cls, title: str, intro_text: str) -> Image.Image:
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+    def create_intro_slide(cls, title: str, intro_text: str,
+                           bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
+        img = cls._make_canvas(bg_image)  # CHANGED
         draw = ImageDraw.Draw(img)
         
         # Title with neon glow effect
@@ -64,8 +74,9 @@ class NeonTheme:
         return img
     
     @classmethod
-    def create_question_slide(cls, question_num: int, question: str) -> Image.Image:
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+    def create_question_slide(cls, question_num: int, question: str,
+                              bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
+        img = cls._make_canvas(bg_image)  # CHANGED
         draw = ImageDraw.Draw(img)
         
         # Question number with neon
@@ -87,8 +98,9 @@ class NeonTheme:
         return img
     
     @classmethod
-    def create_answer_slide(cls, question_num: int, question: str, answer: str) -> Image.Image:
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+    def create_answer_slide(cls, question_num: int, question: str, answer: str,
+                            bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
+        img = cls._make_canvas(bg_image)  # CHANGED
         draw = ImageDraw.Draw(img)
         
         # Small question reference
@@ -109,8 +121,9 @@ class NeonTheme:
         return img
     
     @classmethod
-    def create_subscribe_slide(cls, message: str) -> Image.Image:
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+    def create_subscribe_slide(cls, message: str,
+                               bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
+        img = cls._make_canvas(bg_image)  # CHANGED
         draw = ImageDraw.Draw(img)
         
         title_font = cls.get_font(70, bold=True)
@@ -126,8 +139,9 @@ class NeonTheme:
         return img
     
     @classmethod
-    def create_outro_slide(cls, message: str) -> Image.Image:
-        img = Image.new('RGB', (cls.WIDTH, cls.HEIGHT), cls.BACKGROUND)
+    def create_outro_slide(cls, message: str,
+                           bg_image: Optional[Image.Image] = None) -> Image.Image:  # CHANGED
+        img = cls._make_canvas(bg_image)  # CHANGED
         draw = ImageDraw.Draw(img)
         
         title_font = cls.get_font(90, bold=True)

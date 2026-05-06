@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from PIL import Image
 import sys
 
@@ -8,13 +8,17 @@ sys.path.append(str(Path(__file__).parent.parent))
 from templates.theme_classic import ClassicTheme
 from templates.theme_modern import ModernTheme
 from templates.theme_neon import NeonTheme
+# CHANGED: import new KidsTheme
+from templates.theme_kids import KidsTheme
 from app.utils import load_rgba_image, paste_overlay, get_random_mascot_position
 
 
+# CHANGED: added "kids" entry
 THEMES = {
     "classic": ClassicTheme,
     "modern": ModernTheme,
-    "neon": NeonTheme
+    "neon": NeonTheme,
+    "kids": KidsTheme,
 }
 
 
@@ -24,7 +28,19 @@ class SlideGenerator:
         theme_name: str = "classic",
         output_dir: str = "output/slides",
         logo_path: str = "logo.png",
-        mascot_path: str = "quiz_bull.png"
+        mascot_path: str = "quiz_bull.png",
+        # CHANGED: optional dict mapping slide type → path to a custom background image.
+        # Example:
+        #   custom_slide_images={
+        #       "intro":     "my_backgrounds/intro_bg.png",
+        #       "question":  "my_backgrounds/question_bg.png",
+        #       "answer":    "my_backgrounds/answer_bg.png",
+        #       "subscribe": "my_backgrounds/subscribe_bg.png",
+        #       "outro":     "my_backgrounds/outro_bg.png",
+        #   }
+        # Any key that is absent (or None) falls back to the theme's own generated
+        # background, so you can override only the slide types you want.
+        custom_slide_images: Optional[Dict[str, str]] = None,
     ):
         self.theme = THEMES.get(theme_name.lower(), ClassicTheme)
         self.output_dir = Path(output_dir)
@@ -32,6 +48,22 @@ class SlideGenerator:
         self.generated_slides: List[Dict[str, Any]] = []
         self.logo_path = Path(logo_path)
         self.mascot_path = Path(mascot_path)
+        # CHANGED: store custom background mapping
+        self.custom_slide_images: Dict[str, str] = custom_slide_images or {}
+
+    # CHANGED: helper — loads and resizes a custom background for a given slide type.
+    # Returns None if no custom image is configured for that type or the file is missing.
+    def _load_custom_bg(self, slide_type: str) -> Optional[Image.Image]:
+        path_str = self.custom_slide_images.get(slide_type)
+        if not path_str:
+            return None
+        bg_path = Path(path_str)
+        if not bg_path.exists():
+            print(f"[SlideGenerator] Warning: custom bg not found for '{slide_type}': {bg_path}")
+            return None
+        img = Image.open(bg_path).convert("RGB")
+        img = img.resize((self.theme.WIDTH, self.theme.HEIGHT), Image.LANCZOS)
+        return img
 
     def _apply_branding(self, slide: Image.Image, slide_type: str) -> Image.Image:
         slide = slide.convert("RGBA")
@@ -56,9 +88,12 @@ class SlideGenerator:
         self.generated_slides = []
         slide_index = 0
 
+        # CHANGED: load custom bg for each slide type; pass as bg_image kwarg to theme
+        intro_bg = self._load_custom_bg("intro")
         intro_slide = self.theme.create_intro_slide(
             quiz_data.get("title", "Quiz Time!"),
-            quiz_data.get("introduction", "Welcome to the quiz!")
+            quiz_data.get("introduction", "Welcome to the quiz!"),
+            bg_image=intro_bg,  # CHANGED
         )
         intro_slide = self._apply_branding(intro_slide, "intro")
         slide_path = self._save_slide(intro_slide, slide_index, "intro")
@@ -71,8 +106,14 @@ class SlideGenerator:
         })
         slide_index += 1
 
+        # CHANGED: load question/answer bgs once (same bg reused for all Q&A slides)
+        question_bg = self._load_custom_bg("question")
+        answer_bg = self._load_custom_bg("answer")
+
         for q in quiz_data.get("questions", []):
-            q_slide = self.theme.create_question_slide(q["id"], q["question"])
+            q_slide = self.theme.create_question_slide(
+                q["id"], q["question"], bg_image=question_bg  # CHANGED
+            )
             q_slide = self._apply_branding(q_slide, "question")
             q_path = self._save_slide(q_slide, slide_index, f"question_{q['id']}")
             self.generated_slides.append({
@@ -86,7 +127,9 @@ class SlideGenerator:
             })
             slide_index += 1
 
-            a_slide = self.theme.create_answer_slide(q["id"], q["question"], q["answer"])
+            a_slide = self.theme.create_answer_slide(
+                q["id"], q["question"], q["answer"], bg_image=answer_bg  # CHANGED
+            )
             a_slide = self._apply_branding(a_slide, "answer")
             a_path = self._save_slide(a_slide, slide_index, f"answer_{q['id']}")
             self.generated_slides.append({
@@ -100,7 +143,10 @@ class SlideGenerator:
             slide_index += 1
 
         if quiz_data.get("subscribe_message"):
-            sub_slide = self.theme.create_subscribe_slide(quiz_data["subscribe_message"])
+            sub_bg = self._load_custom_bg("subscribe")  # CHANGED
+            sub_slide = self.theme.create_subscribe_slide(
+                quiz_data["subscribe_message"], bg_image=sub_bg  # CHANGED
+            )
             sub_slide = self._apply_branding(sub_slide, "subscribe")
             sub_path = self._save_slide(sub_slide, slide_index, "subscribe")
             self.generated_slides.append({
@@ -113,7 +159,10 @@ class SlideGenerator:
             slide_index += 1
 
         if quiz_data.get("thank_you_message"):
-            outro_slide = self.theme.create_outro_slide(quiz_data["thank_you_message"])
+            outro_bg = self._load_custom_bg("outro")  # CHANGED
+            outro_slide = self.theme.create_outro_slide(
+                quiz_data["thank_you_message"], bg_image=outro_bg  # CHANGED
+            )
             outro_slide = self._apply_branding(outro_slide, "outro")
             outro_path = self._save_slide(outro_slide, slide_index, "outro")
             self.generated_slides.append({
