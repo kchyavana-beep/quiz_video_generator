@@ -9,6 +9,10 @@ from app.agent import QuizVideoAgent, AgentConfig
 from app.slide_generator import THEMES
 from app.audio_generator import VOICES
 
+from pydub.utils import which
+from pydub import AudioSegment
+
+AudioSegment.converter = which("ffmpeg")
 
 st.set_page_config(page_title="Quizer Bull Video Generator", page_icon="🎬", layout="wide")
 
