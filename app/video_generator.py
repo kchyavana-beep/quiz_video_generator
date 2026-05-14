@@ -13,7 +13,7 @@ from moviepy.video.compositing.CompositeVideoClip import concatenate_videoclips
 
 class VideoGenerator:
     """Generates segmented videos and merges them to avoid sync drift."""
-    def __init__(self, output_dir="output/video", fps=24, tick_audio_path="tick.mp3"):
+    def __init__(self, output_dir="output/video", fps=30, tick_audio_path="tick.mp3"):
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.fps = fps
@@ -112,13 +112,19 @@ class VideoGenerator:
         video = concatenate_videoclips(clips, method="compose")
         video.write_videofile(
             str(part_path),
-            fps=self.fps,
+            fps=30,
             codec="libx264",
             audio_codec="aac",
+            audio_bitrate="384k",
             temp_audiofile=str(self.output_dir / "temp_audio.m4a"),
             remove_temp=True,
             logger=None,
-            ffmpeg_params=["-avoid_negative_ts", "make_zero"]
+            ffmpeg_params=["-avoid_negative_ts", "make_zero",
+                           "-video_track_timescale", "90000",
+                            "-movflags", "+faststart",
+                            "-pix_fmt", "yuv420p",
+                            "-profile:v", "high",
+                            "-level:v", "4.0"]
         )
 
         dur = video.duration
@@ -162,12 +168,12 @@ class VideoGenerator:
         final_path = self.output_dir / output_filename
         subprocess.run(
             [
-                "ffmpeg",
-                "-y",
+                "ffmpeg", "-y",
                 "-f", "concat",
                 "-safe", "0",
                 "-i", str(list_file),
                 "-c", "copy",
+                "-movflags", "+faststart",
                 str(final_path)
             ],
             check=True
